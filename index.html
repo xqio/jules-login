@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>JULES.SYS — LOGIN</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep:        #2A1B5C;   /* 皇家深紫，对齐 Jules pixel 参考 */
+    --bg-mid:         #1F1448;
+    --bg-card:        #14093A;   /* 比页面更深，形成下沉嵌入感 */
+    --border-dim:     #5B3FCC;
+    --border-on:      #A99CFF;
+    --brand-purple:   #6B5BFF;
+    --brand-purple-2: #A99CFF;
+    --neon-pink:      #FF3DC2;   /* 参考图的洋红粉 */
+    --neon-cyan:      #5BFFE0;
+    --neon-yellow:    #FFD93D;   /* 参考图的明黄 */
+    --neon-orange:    #F4A261;
+    --text-main:      #F5EFE6;
+    --text-dim:       #B8AEE0;
+    --ok-green:       #5BFFB0;
+  }
+
+  * { image-rendering: pixelated; -webkit-font-smoothing: none; font-smooth: never; }
+
+  html, body { background: var(--bg-deep); color: var(--text-main); font-family: 'Silkscreen', monospace; }
+  .font-press { font-family: 'Press Start 2P', monospace; }
+  .font-vt    { font-family: 'VT323', monospace; }
+  .font-silk  { font-family: 'Silkscreen', monospace; }
+
+  /* ===== CRT overlay ===== */
+  .crt-scanlines {
+    position: fixed; inset: 0; pointer-events: none; z-index: 100;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.10) 0px,
+      rgba(0,0,0,0.10) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: multiply;
+  }
+  .crt-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 99;
+    box-shadow: inset 0 0 200px 10px rgba(0,0,0,0.35);
+  }
+  .crt-flicker { animation: flicker 7s steps(1) infinite; }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93%   { opacity: 0.88; }
+    94%   { opacity: 1; }
+    95%   { opacity: 0.78; }
+    96%   { opacity: 1; }
+  }
+  .crt-rgb-shift {
+    position: fixed; inset: 0; pointer-events: none; z-index: 98;
+    background: linear-gradient(90deg, rgba(255,0,80,0.02), transparent 20%, transparent 80%, rgba(0,200,255,0.02));
+    mix-blend-mode: screen;
+  }
+
+  /* ===== Pixel border (no border-radius anywhere) ===== */
+  .pixel-box {
+    background: var(--bg-card);
+    border: 2px solid var(--brand-purple-2);
+    box-shadow:
+      0 0 0 4px #0B0628,
+      8px 8px 0 0 var(--neon-yellow),
+      12px 12px 0 0 #0B0628;
+    position: relative;
+  }
+  .pixel-corner::before, .pixel-corner::after,
+  .pixel-corner > .c1, .pixel-corner > .c2 {
+    content: ''; position: absolute; width: 8px; height: 8px; background: var(--neon-cyan);
+  }
+  .pixel-corner::before { top: -4px; left: -4px; }
+  .pixel-corner::after  { top: -4px; right: -4px; }
+  .pixel-corner > .c1   { bottom: -4px; left: -4px; }
+  .pixel-corner > .c2   { bottom: -4px; right: -4px; }
+
+  /* ===== Pixel button ===== */
+  .pixel-btn {
+    background: var(--brand-purple);
+    color: #fff;
+    padding: 14px 20px;
+    border: 2px solid #fff;
+    box-shadow:
+      0 0 0 2px var(--brand-purple),
+      0 0 0 4px #000,
+      4px 4px 0 0 #000;
+    transition: transform 80ms steps(2), box-shadow 80ms steps(2), background 80ms steps(2);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    position: relative; overflow: hidden;
+    cursor: pointer;
+  }
+  .pixel-btn:hover:not(:disabled) {
+    background: var(--brand-purple-2);
+    transform: translate(-2px, -2px);
+    box-shadow:
+      0 0 0 2px var(--brand-purple-2),
+      0 0 0 4px #000,
+      6px 6px 0 0 #000,
+      0 0 24px 0 rgba(169,156,255,0.5);
+  }
+  .pixel-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow:
+      0 0 0 2px var(--brand-purple),
+      0 0 0 4px #000,
+      0 0 0 0 #000;
+  }
+  .pixel-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+  .pixel-btn-ghost {
+    background: transparent;
+    color: var(--text-main);
+    padding: 10px 12px;
+    border: 2px solid var(--border-dim);
+    box-shadow: 3px 3px 0 0 var(--border-dim);
+    transition: all 80ms steps(2);
+    font-family: 'Silkscreen', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    position: relative; overflow: hidden;
+  }
+  .pixel-btn-ghost:hover {
+    border-color: var(--brand-purple-2);
+    color: var(--brand-purple-2);
+    box-shadow: 5px 5px 0 0 var(--brand-purple);
+    transform: translate(-2px, -2px);
+  }
+
+  /* ===== Inputs ===== */
+  .pixel-input-wrap { position: relative; }
+  .pixel-input-wrap input {
+    width: 100%;
+    background: #0B0820;
+    border: 2px solid var(--border-dim);
+    color: var(--text-main);
+    padding: 18px 12px 8px;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    letter-spacing: 1px;
+    outline: none;
+    box-shadow: inset 0 0 0 2px #000;
+    transition: border-color 80ms steps(2), box-shadow 80ms steps(2);
+  }
+  .pixel-input-wrap label {
+    position: absolute;
+    left: 12px; top: 12px;
+    color: var(--text-dim);
+    font-family: 'Silkscreen', monospace;
+    font-size: 12px;
+    pointer-events: none;
+    transition: all 120ms steps(3);
+  }
+  .pixel-input-wrap input:focus {
+    border-color: var(--brand-purple-2);
+    box-shadow: inset 0 0 0 2px #000, 0 0 0 2px var(--brand-purple), 0 0 18px rgba(107,91,255,0.6);
+  }
+  .pixel-input-wrap input:focus + label,
+  .pixel-input-wrap input:not(:placeholder-shown) + label {
+    top: 2px; font-size: 9px; color: var(--neon-cyan);
+  }
+  .blink-cursor { animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ===== Background floating pixel blocks ===== */
+  .pixel-blocks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .pblock {
+    position: absolute; width: 8px; height: 8px;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(110vh) translateX(0); opacity: 0; }
+    10%  { opacity: 0.9; }
+    90%  { opacity: 0.9; }
+    100% { transform: translateY(-20vh) translateX(20px); opacity: 0; }
+  }
+
+  /* ===== Entrance (step) ===== */
+  .enter-step { opacity: 0; animation: enterStep 0.5s steps(6) forwards; }
+  .d-1 { animation-delay: 0.1s; }
+  .d-2 { animation-delay: 0.25s; }
+  .d-3 { animation-delay: 0.4s; }
+  .d-4 { animation-delay: 0.55s; }
+  .d-5 { animation-delay: 0.7s; }
+  @keyframes enterStep { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== Glitch title ===== */
+  .underline-cyan { box-shadow: inset 0 -6px 0 -2px var(--neon-cyan); }
+  .glitch { position: relative; display: inline-block; color: var(--text-main); }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    pointer-events: none;
+  }
+  .glitch::before { color: var(--neon-pink);  transform: translate(2px, 0);  mix-blend-mode: screen; clip-path: polygon(0 0,100% 0,100% 35%,0 35%); animation: gl1 4s steps(3) infinite; }
+  .glitch::after  { color: var(--neon-cyan);  transform: translate(-2px, 0); mix-blend-mode: screen; clip-path: polygon(0 60%,100% 60%,100% 100%,0 100%); animation: gl2 5s steps(3) infinite; }
+  @keyframes gl1 {
+    0%,88%,100% { transform: translate(0,0); }
+    90%         { transform: translate(3px,-1px); }
+    92%         { transform: translate(-2px,1px); }
+    94%         { transform: translate(2px,0); }
+  }
+  @keyframes gl2 {
+    0%,82%,100% { transform: translate(0,0); }
+    84%         { transform: translate(-3px,1px); }
+    86%         { transform: translate(2px,-1px); }
+    88%         { transform: translate(-1px,0); }
+  }
+
+  /* ===== Sprite: blinking CRT computer screen ===== */
+  .sprite-screen rect.code-line { animation: codeShift 2.4s steps(4) infinite; }
+  @keyframes codeShift {
+    0%   { transform: translateX(0); }
+    25%  { transform: translateX(8px); }
+    50%  { transform: translateX(-4px); }
+    75%  { transform: translateX(12px); }
+    100% { transform: translateX(0); }
+  }
+  .sprite-cursor { animation: blink 1s steps(2) infinite; }
+
+  .float-step { animation: floatStep 1.6s steps(4) infinite; }
+  @keyframes floatStep {
+    0%,100% { transform: translateY(0); }
+    25%     { transform: translateY(-4px); }
+    50%     { transform: translateY(-8px); }
+    75%     { transform: translateY(-4px); }
+  }
+
+  /* ===== Spinner (pixel) ===== */
+  .pixel-spinner { display: inline-grid; grid-template-columns: repeat(3,6px); gap: 2px; animation: spinSteps 1s steps(8) infinite; }
+  .pixel-spinner span { width: 6px; height: 6px; background: #fff; }
+  .pixel-spinner span.off { background: transparent; }
+  @keyframes spinSteps { to { transform: rotate(360deg); } }
+
+  /* ===== Link ===== */
+  .link-neon { color: var(--neon-cyan); text-decoration: none; position: relative; }
+  .link-neon::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--neon-cyan); transform: scaleX(0); transform-origin: left; transition: transform 120ms steps(3); }
+  .link-neon:hover::after { transform: scaleX(1); }
+
+  /* ===== Checkbox pixel ===== */
+  .pixel-check { width: 14px; height: 14px; border: 2px solid var(--border-dim); background: #0B0820; display: inline-block; position: relative; cursor: pointer; }
+  .pixel-check.on { background: var(--brand-purple); border-color: var(--brand-purple-2); }
+  .pixel-check.on::after { content: ''; position: absolute; left: 2px; top: 2px; width: 6px; height: 6px; background: #fff; }
+
+  /* ===== Status bar ===== */
+  .status-bar { background: var(--brand-purple); color: #fff; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: 1px; padding: 6px 10px; border: 2px solid #000; }
+
+  /* ===== Pixel cast ===== */
+  .cast { display: block; }
+  .cast .char { transition: transform 220ms steps(4); transform-box: fill-box; transform-origin: 50% 100%; }
+  .cast .pupils { transition: transform 140ms steps(2); }
+  .cast .pupil { transition: none; }
+  .cast .mouth { transition: opacity 120ms steps(1); }
+  /* default mouths */
+  .cast .char-yellow .m-smile,
+  .cast .char-yellow .m-open,
+  .cast .char-orange .hands,
+  .cast .bubble { opacity: 0; }
+  .cast .char-yellow .m-neutral { opacity: 1; }
+  .cast .char-orange .m-neutral { opacity: 1; }
+
+  /* idle gentle bob (different phase per char) */
+  .cast .char-orange { animation: idleBob 2.0s steps(4) infinite; }
+  .cast .char-purple { animation: idleBob 2.4s steps(4) infinite -0.6s; }
+  .cast .char-black  { animation: idleBob 2.2s steps(4) infinite -0.3s; }
+  .cast .char-yellow { animation: idleBob 1.8s steps(4) infinite -0.9s; }
+  @keyframes idleBob {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(-2px); }
+  }
+
+  .cast .closed-eyes { opacity: 0; transition: opacity 80ms steps(1); }
+
+  /* EMAIL FOCUS: bodies BEND RIGHT (feet stay), eyes wide open looking right */
+  .cast.peek-email .char-orange { animation: none; transform: skewX(-9deg); }
+  .cast.peek-email .char-purple { animation: none; transform: skewX(-12deg); }
+  .cast.peek-email .char-black  { animation: none; transform: skewX(-10deg); }
+  .cast.peek-email .char-yellow { animation: none; transform: skewX(-9deg); }
+  .cast.peek-email .pupils      { transform: translate(3px, -1px); }
+  .cast.peek-email .char-yellow .m-neutral { opacity: 0; }
+  .cast.peek-email .char-yellow .m-smile   { opacity: 1; }
+  .cast.peek-email .bubble-email           { opacity: 1; }
+
+  /* PASSWORD FOCUS: bodies BEND LEFT (feet stay), eyes CLOSED */
+  .cast.peek-password .char-orange { animation: none; transform: skewX(9deg); }
+  .cast.peek-password .char-purple { animation: none; transform: skewX(12deg); }
+  .cast.peek-password .char-black  { animation: none; transform: skewX(10deg); }
+  .cast.peek-password .char-yellow { animation: none; transform: skewX(9deg); }
+  .cast.peek-password .pupils      { opacity: 0; }
+  .cast.peek-password .closed-eyes { opacity: 1; }
+  .cast.peek-password .bubble-pw   { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+
+  <!-- floating pixel blocks bg -->
+  <div class="pixel-blocks" id="pblocks"></div>
+
+  <div class="min-h-screen grid lg:grid-cols-[55%_45%] grid-cols-1 relative">
+
+    <!-- ===== LEFT: brand ===== -->
+    <section class="relative p-8 lg:p-14 overflow-hidden">
+      <div class="relative z-10 flex flex-col h-full">
+
+        <!-- Top status bar -->
+        <div class="enter-step d-1 flex items-center gap-2">
+          <div class="status-bar inline-flex items-center gap-2">
+            <span style="background:#5BFFB0;width:8px;height:8px;display:inline-block;"></span>
+            JULES.SYS <span style="color:#FF6BD6">v4.7</span> READY
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col justify-center gap-7 max-w-2xl">
+          <h1 class="enter-step d-2 font-silk leading-[1.45] text-2xl lg:text-[34px]" style="font-weight:700;">
+            More time for the <span class="glitch" data-text="code">code</span> you <span class="glitch underline-cyan" data-text="want">want</span> to write, <span style="color: var(--neon-pink);">and everything else.</span>
+          </h1>
+
+          <p class="enter-step d-3 font-vt text-2xl" style="color: var(--neon-cyan);">
+            &gt; sign_in --user=you<span class="blink-cursor">_</span>
+          </p>
+
+          <!-- Pixel cast: 4 characters reacting to inputs -->
+          <div class="enter-step d-4" style="max-width: 520px;">
+            <svg id="cast" viewBox="0 0 360 200" width="100%" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" class="cast">
+              <!-- ground line (pixel dots) -->
+              <g opacity="0.5">
+                <rect x="0"   y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="10"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="20"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="30"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="40"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="50"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="60"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="70"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="80"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="90"  y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="100" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="110" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="120" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="130" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="140" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="150" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="160" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="170" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="180" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="190" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="200" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="210" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="220" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="230" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="240" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="250" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="260" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="270" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="280" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="290" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="300" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="310" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="320" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="330" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="340" y="178" width="4" height="2" fill="#5B3FCC"/>
+                <rect x="350" y="178" width="4" height="2" fill="#5B3FCC"/>
+              </g>
+
+              <!-- ORANGE: round friend (leftmost) -->
+              <g class="char char-orange" transform-origin="70 178">
+                <rect x="40"  y="98"  width="60" height="80" fill="#FF9255"/>
+                <rect x="34"  y="108" width="6"  height="60" fill="#FF9255"/>
+                <rect x="100" y="108" width="6"  height="60" fill="#FF9255"/>
+                <rect x="46"  y="92"  width="48" height="6"  fill="#FF9255"/>
+                <rect x="40"  y="178" width="60" height="2"  fill="#A85A30"/>
+                <!-- eyes (pupils, will translate as a group) -->
+                <g class="pupils">
+                  <rect class="pupil pupil-l" x="54" y="126" width="6" height="6" fill="#0B0820"/>
+                  <rect class="pupil pupil-r" x="80" y="126" width="6" height="6" fill="#0B0820"/>
+                </g>
+                <!-- mouth: neutral -->
+                <rect class="mouth m-neutral" x="62" y="146" width="16" height="3" fill="#0B0820"/>
+                <!-- closed eyes overlay (body color + dark seam) -->
+                <g class="closed-eyes">
+                  <rect x="52" y="124" width="10" height="10" fill="#FF9255"/>
+                  <rect x="78" y="124" width="10" height="10" fill="#FF9255"/>
+                  <rect x="52" y="128" width="10" height="2"  fill="#0B0820"/>
+                  <rect x="78" y="128" width="10" height="2"  fill="#0B0820"/>
+                </g>
+              </g>
+
+              <!-- PURPLE: tall one -->
+              <g class="char char-purple" transform-origin="155 178">
+                <rect x="125" y="34"  width="60" height="144" fill="#6B5BFF"/>
+                <rect x="119" y="50"  width="6"  height="120" fill="#6B5BFF"/>
+                <rect x="185" y="50"  width="6"  height="120" fill="#6B5BFF"/>
+                <rect x="131" y="28"  width="48" height="6"   fill="#6B5BFF"/>
+                <rect x="125" y="178" width="60" height="2"   fill="#3D2D9C"/>
+                <!-- eyes white bases -->
+                <rect x="135" y="64" width="12" height="12" fill="#F5EFE6"/>
+                <rect x="163" y="64" width="12" height="12" fill="#F5EFE6"/>
+                <g class="pupils">
+                  <rect class="pupil pupil-l" x="139" y="68" width="6" height="6" fill="#0B0820"/>
+                  <rect class="pupil pupil-r" x="167" y="68" width="6" height="6" fill="#0B0820"/>
+                </g>
+                <g class="closed-eyes">
+                  <rect x="135" y="64" width="12" height="12" fill="#6B5BFF"/>
+                  <rect x="163" y="64" width="12" height="12" fill="#6B5BFF"/>
+                  <rect x="135" y="69" width="12" height="2"  fill="#0B0820"/>
+                  <rect x="163" y="69" width="12" height="2"  fill="#0B0820"/>
+                </g>
+              </g>
+
+              <!-- BLACK: medium one -->
+              <g class="char char-black" transform-origin="237 178">
+                <rect x="212" y="68"  width="50" height="110" fill="#1A1430"/>
+                <rect x="206" y="82"  width="6"  height="86"  fill="#1A1430"/>
+                <rect x="262" y="82"  width="6"  height="86"  fill="#1A1430"/>
+                <rect x="218" y="62"  width="38" height="6"   fill="#1A1430"/>
+                <rect x="212" y="178" width="50" height="2"   fill="#000"/>
+                <rect x="218" y="92"  width="10" height="10"  fill="#F5EFE6"/>
+                <rect x="246" y="92"  width="10" height="10"  fill="#F5EFE6"/>
+                <g class="pupils">
+                  <rect class="pupil pupil-l" x="221" y="95" width="5" height="5" fill="#0B0820"/>
+                  <rect class="pupil pupil-r" x="249" y="95" width="5" height="5" fill="#0B0820"/>
+                </g>
+                <g class="closed-eyes">
+                  <rect x="218" y="92" width="10" height="10" fill="#1A1430"/>
+                  <rect x="246" y="92" width="10" height="10" fill="#1A1430"/>
+                  <rect x="218" y="96" width="10" height="2"  fill="#F5EFE6"/>
+                  <rect x="246" y="96" width="10" height="2"  fill="#F5EFE6"/>
+                </g>
+              </g>
+
+              <!-- YELLOW: short one with mouth -->
+              <g class="char char-yellow" transform-origin="313 178">
+                <rect x="288" y="110" width="50" height="68" fill="#FFD93D"/>
+                <rect x="282" y="120" width="6"  height="48" fill="#FFD93D"/>
+                <rect x="338" y="120" width="6"  height="48" fill="#FFD93D"/>
+                <rect x="294" y="104" width="38" height="6"  fill="#FFD93D"/>
+                <rect x="288" y="178" width="50" height="2"  fill="#B69500"/>
+                <g class="pupils">
+                  <rect class="pupil pupil-l" x="300" y="130" width="6" height="6" fill="#0B0820"/>
+                  <rect class="pupil pupil-r" x="324" y="130" width="6" height="6" fill="#0B0820"/>
+                </g>
+                <g class="closed-eyes">
+                  <rect x="299" y="129" width="8" height="8" fill="#FFD93D"/>
+                  <rect x="323" y="129" width="8" height="8" fill="#FFD93D"/>
+                  <rect x="299" y="132" width="8" height="2" fill="#0B0820"/>
+                  <rect x="323" y="132" width="8" height="2" fill="#0B0820"/>
+                </g>
+                <!-- mouth swap: neutral / smile / open -->
+                <rect class="mouth m-neutral" x="306" y="150" width="14" height="3" fill="#0B0820"/>
+                <g class="mouth m-smile">
+                  <rect x="306" y="148" width="14" height="3" fill="#0B0820"/>
+                  <rect x="304" y="151" width="2"  height="3" fill="#0B0820"/>
+                  <rect x="320" y="151" width="2"  height="3" fill="#0B0820"/>
+                </g>
+                <g class="mouth m-open">
+                  <rect x="306" y="148" width="14" height="8" fill="#0B0820"/>
+                </g>
+              </g>
+
+              <!-- speech bubble (toggles by mood) -->
+              <g class="bubble bubble-email" transform="translate(150,0)">
+                <rect x="0" y="0" width="98" height="22" fill="#5BFFE0"/>
+                <rect x="-2" y="2" width="2" height="18" fill="#000"/>
+                <rect x="98" y="2" width="2" height="18" fill="#000"/>
+                <rect x="2" y="-2" width="94" height="2" fill="#000"/>
+                <rect x="2" y="22" width="94" height="2" fill="#000"/>
+                <text x="49" y="15" text-anchor="middle" font-family="Press Start 2P" font-size="8" fill="#0B0820">WHO ARE U?</text>
+                <rect x="10" y="22" width="6" height="6" fill="#5BFFE0"/>
+                <rect x="14" y="28" width="6" height="6" fill="#5BFFE0"/>
+                <rect x="10" y="24" width="2" height="6" fill="#000"/>
+                <rect x="14" y="30" width="2" height="6" fill="#000"/>
+                <rect x="20" y="30" width="2" height="6" fill="#000"/>
+              </g>
+              <g class="bubble bubble-pw" transform="translate(150,0)">
+                <rect x="0" y="0" width="96" height="22" fill="#FF3DC2"/>
+                <rect x="-2" y="2" width="2" height="18" fill="#000"/>
+                <rect x="96" y="2" width="2" height="18" fill="#000"/>
+                <rect x="2" y="-2" width="92" height="2" fill="#000"/>
+                <rect x="2" y="22" width="92" height="2" fill="#000"/>
+                <text x="48" y="15" text-anchor="middle" font-family="Press Start 2P" font-size="8" fill="#0B0820">NO PEEKING!</text>
+                <rect x="10" y="22" width="6" height="6" fill="#FF3DC2"/>
+                <rect x="14" y="28" width="6" height="6" fill="#FF3DC2"/>
+                <rect x="10" y="24" width="2" height="6" fill="#000"/>
+                <rect x="14" y="30" width="2" height="6" fill="#000"/>
+                <rect x="20" y="30" width="2" height="6" fill="#000"/>
+              </g>
+            </svg>
+            <p class="font-vt text-lg mt-2" style="color: var(--text-dim);">// focus the inputs &mdash; they're watching.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== RIGHT: card ===== -->
+    <section class="flex items-center justify-center p-6 lg:p-12 relative">
+      <div class="enter-step d-3 pixel-box pixel-corner w-full max-w-md p-7 relative">
+        <span class="c1"></span><span class="c2"></span>
+
+        <!-- terminal header -->
+        <div class="flex items-center justify-between -mt-1 mb-6">
+          <div class="flex items-center gap-1">
+            <span style="width:10px;height:10px;background:#FF6BD6;display:inline-block;"></span>
+            <span style="width:10px;height:10px;background:#F4A261;display:inline-block;"></span>
+            <span style="width:10px;height:10px;background:#5BFFB0;display:inline-block;"></span>
+          </div>
+          <span class="font-press text-[9px]" style="color: var(--text-dim);">LOGIN.EXE</span>
+        </div>
+
+        <h2 class="font-press text-base mb-1" style="color: var(--brand-purple-2);">WELCOME BACK</h2>
+        <p class="font-vt text-xl mb-6" style="color: var(--text-dim);">// pick up where you left off</p>
+
+        <div class="grid grid-cols-2 gap-3 mb-5">
+          <button class="pixel-btn-ghost flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" shape-rendering="crispEdges">
+              <rect x="2" y="2" width="20" height="20" fill="none" stroke="currentColor" stroke-width="0"/>
+              <rect x="4"  y="10" width="16" height="4" fill="#5BFFE0"/>
+              <rect x="10" y="4"  width="4" height="16" fill="#FF6BD6"/>
+            </svg>
+            GOOGLE
+          </button>
+          <button class="pixel-btn-ghost flex items-center justify-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges">
+              <rect x="2" y="2" width="12" height="12" fill="currentColor"/>
+              <rect x="4" y="4" width="2" height="2" fill="#0B0820"/>
+              <rect x="10" y="4" width="2" height="2" fill="#0B0820"/>
+              <rect x="6" y="10" width="4" height="2" fill="#0B0820"/>
+            </svg>
+            GITHUB
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 mb-5">
+          <div class="flex-1 h-[2px]" style="background: var(--border-dim);"></div>
+          <span class="font-press text-[8px]" style="color: var(--text-dim);">OR EMAIL</span>
+          <div class="flex-1 h-[2px]" style="background: var(--border-dim);"></div>
+        </div>
+
+        <form id="loginForm" class="space-y-4" novalidate>
+          <div class="pixel-input-wrap">
+            <input id="email" type="email" placeholder=" " autocomplete="email" required />
+            <label for="email">EMAIL</label>
+          </div>
+          <div class="pixel-input-wrap">
+            <input id="password" type="password" placeholder=" " autocomplete="current-password" required />
+            <label for="password">PASSWORD</label>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 cursor-pointer select-none" id="remember">
+              <span class="pixel-check" id="remCheck"></span>
+              <span class="font-silk" style="color: var(--text-dim);">REMEMBER ME</span>
+            </label>
+            <a href="#" class="link-neon font-silk text-xs">FORGOT?</a>
+          </div>
+
+          <button id="submitBtn" type="submit" class="pixel-btn w-full flex items-center justify-center gap-3">
+            <span id="btnLabel">SIGN IN</span>
+          </button>
+        </form>
+
+        <p class="mt-6 font-silk text-xs text-center" style="color: var(--text-dim);">
+          NEW HERE? <a href="#" class="link-neon">CREATE ACCOUNT</a>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- CRT overlays (on top) -->
+  <div class="crt-rgb-shift"></div>
+  <div class="crt-scanlines"></div>
+  <div class="crt-vignette"></div>
+
+<script>
+  // ===== floating pixel blocks
+  const palette = ['#6B5BFF','#A99CFF','#FF6BD6','#5BFFE0','#F4A261','#5BFFB0'];
+  const blocks = document.getElementById('pblocks');
+  const N = 38;
+  for (let i = 0; i < N; i++) {
+    const b = document.createElement('div');
+    b.className = 'pblock';
+    const size = (Math.random() < 0.3 ? 12 : Math.random() < 0.6 ? 8 : 6);
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.background = palette[Math.floor(Math.random() * palette.length)];
+    b.style.left = (Math.random() * 100) + '%';
+    b.style.animationDuration = (10 + Math.random() * 18) + 's';
+    b.style.animationDelay = (-Math.random() * 20) + 's';
+    b.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+    blocks.appendChild(b);
+  }
+
+  // ===== pixel checkbox
+  const remCheck = document.getElementById('remCheck');
+  const remember = document.getElementById('remember');
+  let remOn = false;
+  remember.addEventListener('click', e => {
+    e.preventDefault();
+    remOn = !remOn;
+    remCheck.classList.toggle('on', remOn);
+  });
+
+  // ===== submit -> pixel loading -> success
+  const form = document.getElementById('loginForm');
+  const btn = document.getElementById('submitBtn');
+  const label = document.getElementById('btnLabel');
+  function pixelSpinner() {
+    const cells = Array.from({length:9}, (_,i)=>`<span class="${i%2===0?'':'off'}"></span>`).join('');
+    return `<span class="pixel-spinner">${cells}</span>`;
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    btn.disabled = true;
+    label.innerHTML = pixelSpinner() + ' LOADING';
+    setTimeout(() => {
+      label.innerHTML = '<span style="color:#5BFFB0">[ OK ]</span> SIGNED IN';
+      btn.style.background = '#5BFFB0';
+      btn.style.color = '#0B0820';
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.style.background = '';
+        btn.style.color = '';
+        label.textContent = 'SIGN IN';
+      }, 2000);
+    }, 1400);
+  });
+
+  // ===== cast reacts to input focus
+  const cast = document.getElementById('cast');
+  const emailInput = document.getElementById('email');
+  const pwInput = document.getElementById('password');
+  function setMood(mood) {
+    cast.classList.remove('peek-email', 'peek-password');
+    if (mood) cast.classList.add(mood);
+  }
+  emailInput.addEventListener('focus', () => setMood('peek-email'));
+  emailInput.addEventListener('blur',  () => { if (document.activeElement !== pwInput) setMood(null); });
+  pwInput.addEventListener('focus',    () => setMood('peek-password'));
+  pwInput.addEventListener('blur',     () => { if (document.activeElement !== emailInput) setMood(null); });
+
+  // typing on email makes pupils dart subtly
+  emailInput.addEventListener('input', () => {
+    const pupils = cast.querySelectorAll('.char-purple .pupils, .char-black .pupils, .char-yellow .pupils');
+    pupils.forEach(p => {
+      const dx = 3 + (Math.random() < 0.5 ? -1 : 1);
+      const dy = -1 + (Math.random() < 0.5 ? 0 : -1);
+      p.setAttribute('transform', `translate(${dx} ${dy})`);
+      setTimeout(() => p.setAttribute('transform', 'translate(3 -1)'), 100);
+    });
+  });
+
+  // ===== periodic glitch burst on title
+  const title = document.querySelector('.glitch');
+  setInterval(() => {
+    if (Math.random() < 0.4) {
+      title.style.transform = `translate(${(Math.random()*4-2)|0}px, ${(Math.random()*2-1)|0}px)`;
+      setTimeout(() => { title.style.transform = ''; }, 120);
+    }
+  }, 2500);
+</script>
+</body>
+</html>
